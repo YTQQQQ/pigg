@@ -57,24 +57,25 @@ export class PiggyAudio {
   play(cue: Cue) {
     if (!this.enabled || !this.volume || document.hidden) return
     if (this.context?.state === 'running') {
-      this.schedule(cue)
+      this.schedule(cue, this.flush())
     } else if (this.context && cue !== 'sleep') {
       this.pending.set(cue, performance.now())
     }
   }
 
   private flush = () => {
-    if (this.context?.state !== 'running') return
+    if (this.context?.state !== 'running' || !this.pending.size) return 0
     const queued = [...this.pending.entries()]
     this.pending.clear()
-    if (!this.enabled || !this.volume || document.hidden) return
+    if (!this.enabled || !this.volume || document.hidden) return 0
     const now = performance.now()
     let offset = 0
     for (const [cue, when] of queued) {
-      if (now - when > 550) continue
+      if (now - when > 1800) continue
       this.schedule(cue, offset)
       offset += .04
     }
+    return offset
   }
 
   private schedule(cue: Cue, offset = 0) {
